@@ -1,0 +1,39 @@
+# Docker build context exclusions
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+README.md
+CHANGELOG.md
+
+# Docker files (except Dockerfile itself)
+docker-compose.yml
+docker-compose.*.yml
+
+# Local development files
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Local volumes
+/var/lib/mysql/
+/var/www/html/glpi/

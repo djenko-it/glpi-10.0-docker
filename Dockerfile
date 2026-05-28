@@ -1,34 +1,41 @@
-FROM centos:latest
+FROM almalinux:9
 
-MAINTAINER djenko-it <djenko-it@protonmail.com>
+# Maintainer
+LABEL maintainer="djenko-it <djenko-it@protonmail.com>"
 
-RUN yum install -y httpd
-RUN yum install -y epel-release
-RUN yum install -y http://rpms.remirepo.net/enterprise/remi-release-7.rpm
-RUN yum-config-manager --enable remi-php72
-RUN yum update -y
-RUN yum install -y php
-RUN yum install -y php-mysql
-RUN yum install -y php-ldap
-RUN yum install -y php-xmlrpc
-RUN yum install -y php-imap
-RUN yum install -y curl
-RUN yum install -y php-curl
-RUN yum install -y php-gd
-RUN yum install -y php-mbstring
-RUN yum install -y php-xml
-RUN yum install -y php-pecl-apcu
-RUN yum install -y php-pear-CAS
-RUN yum install -y php-opcache
-RUN yum install -y wget
-RUN yum clean all -y
+# Install required packages and repositories
+RUN dnf install -y dnf-utils && \
+    dnf config-manager --set-enabled crb && \
+    dnf install -y epel-release && \
+    dnf install -y httpd && \
+    dnf install -y --nobest php php-cli php-common php-mysqlnd php-ldap php-xmlrpc php-imap php-curl php-gd php-mbstring php-xml php-opcache php-pear php-pecl-apcu php-pecl-zip && \
+    dnf install -y wget tar gzip && \
+    dnf clean all -y && \
+    rm -rf /var/cache/dnf
 
+# Create a non-root user for Apache
+RUN useradd -r -u 1000 -g apache apacheuser && \
+    mkdir -p /var/www/html/glpi && \
+    chown -R apacheuser:apache /var/www/html/glpi
+
+# Copy configuration files
+COPY script.sh /script.sh
+COPY httpd.conf /opt/httpd.conf
+COPY glpi.conf /opt/glpi.conf
+
+# Set permissions
+RUN chmod +x /script.sh && \
+    chown apacheuser:apache /script.sh
+
+# Expose ports
 EXPOSE 80
 EXPOSE 443
 
-ADD script.sh /script.sh
-ADD httpd.conf /opt
-ADD glpi.conf /opt
-RUN chmod -v +x /script.sh
+# Set working directory
+WORKDIR /var/www/html
 
+# Switch to non-root user
+USER apacheuser
+
+# Entrypoint
 CMD ["/script.sh"]

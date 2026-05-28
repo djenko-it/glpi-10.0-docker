@@ -1,0 +1,91 @@
+version: '3.8'
+
+# GLPI 10.0.x Docker Compose Configuration
+# Updated for AlmaLinux 9 + PHP 8.2 + MariaDB 10.11 + HTTPS
+
+services:
+  # MariaDB Database
+  mariadb:
+    image: mariadb:10.11
+    container_name: glpi-mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ChangeMeRootPass}
+      MYSQL_DATABASE: ${DB_NAME:-glpi}
+      MYSQL_USER: ${DB_USER:-glpi}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-ChangeMeUserPass}
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - glpi_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # GLPI Application
+  glpi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: glpi-app
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - DB_HOST=mariadb
+      - DB_NAME=${DB_NAME:-glpi}
+      - DB_USER=${DB_USER:-glpi}
+      - DB_PASSWORD=${DB_PASSWORD:-ChangeMeUserPass}
+    volumes:
+      - glpi_data:/var/www/html/glpi
+      - glpi_httpd_conf:/etc/httpd/conf.d/
+      - glpi_httpd_logs:/var/log/httpd/
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - glpi_network
+    # For development, you can uncomment the following to enable auto-restart
+    # on file changes (not recommended for production)
+    # develop:
+    #   watch:
+    #     - action: sync
+    #       path: ./glpi
+    #       target: /var/www/html/glpi
+
+  # Optional: PHPMyAdmin for database management
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: glpi-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ChangeMeRootPass}
+    ports:
+      - "8080:80"
+    networks:
+      - glpi_network
+
+# Docker Volumes
+volumes:
+  glpi_db_data:
+    driver: local
+  glpi_data:
+    driver: local
+  glpi_httpd_conf:
+    driver: local
+  glpi_httpd_logs:
+    driver: local
+
+# Docker Network
+networks:
+  glpi_network:
+    driver: bridge
