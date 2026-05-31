@@ -198,14 +198,6 @@ To update to a newer version of GLPI:
 
 ---
 
-## 📞 Support
-
-- **GitHub Issues**: [djenko-it/glpi-9.4.0](https://github.com/djenko-it/glpi-9.4.0/issues)
-- **GLPI Official Documentation**: [https://glpi-project.org/docs/](https://glpi-project.org/docs/)
-- **Docker Hub**: [djenko/glpi](https://hub.docker.com/r/djenko/glpi) (if published)
-
----
-
 ## 📄 License
 
 This project is open-source and available under the [GPL License](https://www.gnu.org/licenses/gpl-3.0.html).
