@@ -1,34 +1,29 @@
-# Docker
-*.log
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Local environment files
+# Environnement local (mots de passe)
 .env
 .env.local
 .env.*.local
 
-# Docker Compose override files
+# Docker Compose surcharges locales
 docker-compose.override.yml
 docker-compose.local.yml
 
-# Build artifacts
-target/
-build/
-dist/
+# Données et sauvegardes locales
+storage/
+backups/
+data/
+*.sql
+*.tgz
+*.gz
 
-# Local volumes (if using host paths)
-/var/lib/mysql/
-/var/www/html/glpi/
+# IDE et OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
 
-# Temporary files
+# Divers
+*.log
 *.tmp
 *.temp

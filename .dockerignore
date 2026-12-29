@@ -1,4 +1,5 @@
-# Docker build context exclusions
+# Le contexte de build n'a besoin que du Dockerfile, de entrypoint.sh,
+# du répertoire config/ et de .env.example (documentation).
 
 # Git
 .git/
@@ -8,32 +9,27 @@
 README.md
 CHANGELOG.md
 
-# Docker files (except Dockerfile itself)
-docker-compose.yml
-docker-compose.*.yml
+# Docker Compose (non utile à la construction de l'image)
+docker-compose*.yml
 
-# Local development files
+# Environnement local
 .env
 .env.*
+!.env.example
 
-# IDE
+# Données locales
+storage/
+backups/
+data/
+
+# IDE et OS
 .idea/
 .vscode/
 *.swp
-*.swo
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Logs
+# Divers
 *.log
-logs/
-
-# Temporary files
 *.tmp
 *.temp
-
-# Local volumes
-/var/lib/mysql/
-/var/www/html/glpi/

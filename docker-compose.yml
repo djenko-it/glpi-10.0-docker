@@ -1,91 +1,95 @@
-version: '3.8'
+# Stack GLPI 12 + MariaDB 11.4 LTS
+#
+# Avant le premier lancement :
+#   cp .env.example .env   puis renseigner les mots de passe
+#   docker compose up -d --build
+#
+# phpMyAdmin (optionnel) :
+#   docker compose --profile tools up -d
 
-# GLPI 10.0.x Docker Compose Configuration
-# Updated for AlmaLinux 9 + PHP 8.2 + MariaDB 10.11 + HTTPS
+name: glpi
 
 services:
-  # MariaDB Database
-  mariadb:
-    image: mariadb:10.11
-    container_name: glpi-mariadb
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ChangeMeRootPass}
-      MYSQL_DATABASE: ${DB_NAME:-glpi}
-      MYSQL_USER: ${DB_USER:-glpi}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-ChangeMeUserPass}
-    volumes:
-      - glpi_db_data:/var/lib/mysql
-    ports:
-      - "3306:3306"
-    networks:
-      - glpi_network
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  # GLPI Application
   glpi:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: glpi-app
+      args:
+        GLPI_VERSION: ${GLPI_VERSION:-12.0.3}
+    image: glpi-almalinux:${GLPI_VERSION:-12.0.3}
+    container_name: glpi
     restart: unless-stopped
     depends_on:
-      mariadb:
+      db:
         condition: service_healthy
     environment:
-      - DB_HOST=mariadb
-      - DB_NAME=${DB_NAME:-glpi}
-      - DB_USER=${DB_USER:-glpi}
-      - DB_PASSWORD=${DB_PASSWORD:-ChangeMeUserPass}
+      TZ: ${TZ:-Europe/Paris}
+      GLPI_DB_HOST: db
+      GLPI_DB_PORT: "3306"
+      GLPI_DB_NAME: ${DB_NAME:-glpi}
+      GLPI_DB_USER: ${DB_USER:-glpi}
+      GLPI_DB_PASSWORD: "${DB_PASSWORD:?Definir DB_PASSWORD dans le fichier .env}"
+      GLPI_SKIP_AUTOINSTALL: ${GLPI_SKIP_AUTOINSTALL:-false}
+      GLPI_SKIP_AUTOUPDATE: ${GLPI_SKIP_AUTOUPDATE:-false}
+      GLPI_CRONTAB_ENABLED: ${GLPI_CRONTAB_ENABLED:-1}
     volumes:
-      - glpi_data:/var/www/html/glpi
-      - glpi_httpd_conf:/etc/httpd/conf.d/
-      - glpi_httpd_logs:/var/log/httpd/
+      - glpi_data:/var/glpi
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
     networks:
-      - glpi_network
-    # For development, you can uncomment the following to enable auto-restart
-    # on file changes (not recommended for production)
-    # develop:
-    #   watch:
-    #     - action: sync
-    #       path: ./glpi
-    #       target: /var/www/html/glpi
+      - glpi
 
-  # Optional: PHPMyAdmin for database management
+  db:
+    image: mariadb:11.4
+    container_name: glpi-db
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?Definir DB_ROOT_PASSWORD dans le fichier .env}"
+      MARIADB_DATABASE: ${DB_NAME:-glpi}
+      MARIADB_USER: ${DB_USER:-glpi}
+      MARIADB_PASSWORD: "${DB_PASSWORD:?Definir DB_PASSWORD dans le fichier .env}"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # La base n'est volontairement pas exposée sur l'hôte.
+    # Pour un accès ponctuel depuis la machine hôte uniquement, décommentez :
+    # ports:
+    #   - "127.0.0.1:3306:3306"
+    networks:
+      - glpi
+
   phpmyadmin:
-    image: phpmyadmin:latest
+    image: phpmyadmin:5
     container_name: glpi-phpmyadmin
+    profiles: ["tools"]
     restart: unless-stopped
     depends_on:
-      - mariadb
+      db:
+        condition: service_healthy
     environment:
-      PMA_HOST: mariadb
-      PMA_PORT: 3306
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ChangeMeRootPass}
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: "${DB_ROOT_PASSWORD:?Definir DB_ROOT_PASSWORD dans le fichier .env}"
     ports:
-      - "8080:80"
+      - "${PMA_PORT:-8081}:80"
     networks:
-      - glpi_network
+      - glpi
 
-# Docker Volumes
 volumes:
-  glpi_db_data:
-    driver: local
   glpi_data:
-    driver: local
-  glpi_httpd_conf:
-    driver: local
-  glpi_httpd_logs:
-    driver: local
+  db_data:
 
-# Docker Network
 networks:
-  glpi_network:
+  glpi:
     driver: bridge
